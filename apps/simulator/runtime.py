@@ -34,17 +34,17 @@ def generate_value(sensor_type):
     )
 
 
-def post_measurement(api_base_url, token, sensor, value):
+def post_measurement(api_base_url, sensor, value):
     payload = json.dumps({
         "sensor": sensor["id"],
         "value": str(value),
         "recorded_at": timezone.now().isoformat(),
+        "origin": "SIMULATED",
     }).encode("utf-8")
     request = Request(
         f"{api_base_url.rstrip('/')}/api/v1/measurements/",
         data=payload,
         headers={
-            "Authorization": f"Token {token}",
             "Content-Type": "application/json",
             "Accept": "application/json",
         },
@@ -72,17 +72,16 @@ class SensorSpec:
 
 
 class SimulationTask:
-    def __init__(self, user_id, sensors, interval, token, api_base_url):
-        self.user_id = user_id
+    def __init__(self, owner_key, sensors, interval, api_base_url):
+        self.owner_key = owner_key
         self.sensors = tuple(sensors)
         self.interval = interval
-        self.token = token
         self.api_base_url = api_base_url
         self.stop_event = threading.Event()
         self.lock = threading.Lock()
         self.thread = threading.Thread(
             target=self._run,
-            name=f"smartfarm-simulator-{user_id}",
+            name=f"smartfarm-simulator-{owner_key}",
             daemon=True,
         )
         self.started_at = timezone.now()
@@ -118,7 +117,6 @@ class SimulationTask:
                     try:
                         post_measurement(
                             self.api_base_url,
-                            self.token,
                             {
                                 "id": sensor.id,
                                 "name": sensor.name,
@@ -179,27 +177,27 @@ class SimulationManager:
         self._tasks = {}
         self._lock = threading.Lock()
 
-    def start(self, user_id, sensors, interval, token, api_base_url):
+    def start(self, owner_key, sensors, interval, api_base_url):
         with self._lock:
-            existing = self._tasks.get(user_id)
+            existing = self._tasks.get(owner_key)
             if existing and existing.is_running:
                 return None
-            task = SimulationTask(user_id, sensors, interval, token, api_base_url)
-            self._tasks[user_id] = task
+            task = SimulationTask(owner_key, sensors, interval, api_base_url)
+            self._tasks[owner_key] = task
             task.start()
             return task
 
-    def stop(self, user_id):
+    def stop(self, owner_key):
         with self._lock:
-            task = self._tasks.get(user_id)
+            task = self._tasks.get(owner_key)
         if task is None:
             return None
         task.stop()
         return task
 
-    def status(self, user_id):
+    def status(self, owner_key):
         with self._lock:
-            task = self._tasks.get(user_id)
+            task = self._tasks.get(owner_key)
         if task is None:
             return {
                 "state": "stopped",

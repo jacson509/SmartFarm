@@ -11,6 +11,8 @@
   </div>
   <section class="panel">
     <dl class="details">
+      <dt>Type d’élevage</dt><dd>{{ building.get_livestock_display|default:"—" }}</dd>
+      {% if building.livestock %}<dt>Effectif</dt><dd>{{ building.animal_count }}{% if building.animal_group %} · {{ building.animal_group }}{% endif %}</dd>{% endif %}
       <dt>Emplacement</dt><dd>{{ building.location|default:"—" }}</dd>
       <dt>Description</dt><dd>{{ building.description|default:"—"|linebreaksbr }}</dd>
       <dt>Créé le</dt><dd>{{ building.created_at|date:"Y-m-d H:i" }}</dd>

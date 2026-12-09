@@ -312,14 +312,10 @@ class SensorTests(TestCase):
         self.assertEqual(response["Content-Type"], "application/json")
         self.assertIn("sensor_type", response.json())
 
-    def test_api_requires_token_and_valid_token_can_list_sensors(self):
-        denied = self.api.get(reverse("sensor-list"))
-        self.authorize_api()
-        allowed = self.api.get(reverse("sensor-list"))
-
-        self.assertEqual(denied.status_code, 401)
-        self.assertEqual(denied["Content-Type"], "application/json")
-        self.assertEqual(allowed.status_code, 200)
+    def test_sensor_api_is_public(self):
+        response = APIClient().get(reverse("sensor-list"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/json")
 
     def test_api_rejects_non_numeric_thresholds_with_json_error(self):
         self.authorize_api()
@@ -333,13 +329,9 @@ class SensorTests(TestCase):
         self.assertEqual(response["Content-Type"], "application/json")
         self.assertIn("minimum_threshold", response.json())
 
-    def test_html_sensor_pages_require_authentication(self):
+    def test_html_sensor_pages_are_public(self):
         response = self.client.get(reverse("sensors:sensor-list"))
-
-        self.assertRedirects(
-            response,
-            f"{reverse('accounts:login')}?next={reverse('sensors:sensor-list')}",
-        )
+        self.assertEqual(response.status_code, 200)
 
     def test_html_sensor_pages_render_for_authenticated_user(self):
         user = get_user_model().objects.get(username="sensor-admin")
@@ -644,26 +636,19 @@ class MeasurementTests(TestCase):
         self.assertEqual(len(second_page.json()["results"]), 2)
         self.assertEqual(len(custom_page.json()["results"]), 5)
 
-    def test_api_requires_token_and_valid_token_can_create_measurement(self):
+    def test_measurement_api_accepts_public_post(self):
         anonymous = APIClient()
-        denied = anonymous.post(
+        accepted = anonymous.post(
             reverse("measurement-list"),
             self.measurement_payload(),
             format="json",
         )
-        accepted = self.post_measurement()
-
-        self.assertEqual(denied.status_code, 401)
-        self.assertEqual(denied["Content-Type"], "application/json")
         self.assertEqual(accepted.status_code, 201)
+        self.assertEqual(accepted["Content-Type"], "application/json")
 
-    def test_html_measurement_pages_require_authentication(self):
+    def test_html_measurement_pages_are_public(self):
         response = self.client.get(reverse("sensors:measurement-list"))
-
-        self.assertRedirects(
-            response,
-            f"{reverse('accounts:login')}?next={reverse('sensors:measurement-list')}",
-        )
+        self.assertEqual(response.status_code, 200)
 
     def test_html_measurement_list_history_and_detail_pages_render(self):
         user = get_user_model().objects.get(username="measurement-admin")

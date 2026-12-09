@@ -82,6 +82,7 @@ class ActuatorCommand(models.Model):
         EXECUTED = "EXECUTED", "Exécutée"
         FAILED = "FAILED", "Échec"
         CANCELLED = "CANCELLED", "Annulée"
+        EXPIRED = "EXPIRED", "Expirée"
 
     actuator = models.ForeignKey(
         Actuator,
@@ -104,6 +105,15 @@ class ActuatorCommand(models.Model):
     )
     requested_at = models.DateTimeField("demandée le", default=timezone.now)
     executed_at = models.DateTimeField("exécutée le", null=True, blank=True)
+    device = models.ForeignKey(
+        "iot.Device", on_delete=models.PROTECT, related_name="commands", null=True, blank=True
+    )
+    dispatch_id = models.UUIDField(unique=True, null=True, blank=True, editable=False)
+    expires_at = models.DateTimeField("expire le", null=True, blank=True)
+    delivered_at = models.DateTimeField("transmise le", null=True, blank=True)
+    acknowledged_at = models.DateTimeField("confirmée le", null=True, blank=True)
+    reported_relay = models.CharField("état confirmé", max_length=3, choices=Value.choices, blank=True)
+    automatic = models.BooleanField("automatique", default=False)
     created_at = models.DateTimeField("créée le", auto_now_add=True)
 
     class Meta:
@@ -120,8 +130,13 @@ class ActuatorCommand(models.Model):
                 name="actuator_command_value_valid",
             ),
             models.CheckConstraint(
-                condition=Q(status__in=("PENDING", "EXECUTED", "FAILED", "CANCELLED")),
+                condition=Q(status__in=("PENDING", "EXECUTED", "FAILED", "CANCELLED", "EXPIRED")),
                 name="actuator_command_status_valid",
+            ),
+            models.UniqueConstraint(
+                fields=("device",),
+                condition=Q(status="PENDING", device__isnull=False),
+                name="one_pending_command_per_device",
             ),
         ]
 

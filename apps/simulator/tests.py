@@ -27,10 +27,10 @@ class SimulatorTests(TestCase):
         self.space = Space.objects.create(building=self.building, name="Espace simulateur")
         self.temperature = self.create_sensor("Capteur température", Sensor.SensorType.TEMPERATURE)
         self.humidity = self.create_sensor("Capteur humidité", Sensor.SensorType.HUMIDITY)
-        runtime.simulation_manager.stop(self.user.pk)
+        runtime.simulation_manager.stop('public')
 
     def tearDown(self):
-        runtime.simulation_manager.stop(self.user.pk)
+        runtime.simulation_manager.stop('public')
 
     def create_sensor(self, name, sensor_type, space=None, is_active=True):
         minimum, maximum = (-10, 35) if sensor_type == Sensor.SensorType.TEMPERATURE else (20, 80)
@@ -61,12 +61,11 @@ class SimulatorTests(TestCase):
             time.sleep(0.01)
         return predicate()
 
-    def test_simulator_page_requires_authentication(self):
+    def test_simulator_page_is_public(self):
         response = self.client.get(reverse("simulator:page"))
-        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.status_code, 200)
 
-    def test_authenticated_page_loads_buildings_spaces_and_sensors(self):
-        self.client.force_login(self.user)
+    def test_public_page_loads_buildings_spaces_and_sensors(self):
         response = self.client.get(reverse("simulator:page"), {"building": self.building.pk})
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Bâtiment simulateur")
@@ -81,9 +80,9 @@ class SimulatorTests(TestCase):
         self.assertEqual([item["id"] for item in response.json()["results"]], [self.space.pk])
         self.assertNotIn(inactive.pk, [item["id"] for item in response.json()["results"]])
 
-    def test_spaces_endpoint_requires_authentication(self):
+    def test_spaces_endpoint_is_public(self):
         response = APIClient().get(reverse("simulator:spaces"), {"building_id": self.building.pk})
-        self.assertIn(response.status_code, (401, 403))
+        self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "application/json")
 
     def test_spaces_endpoint_validates_building(self):
@@ -174,19 +173,19 @@ class SimulatorTests(TestCase):
         self.assertFalse(response.json()["is_running"])
 
     @patch("apps.simulator.runtime.urlopen")
-    def test_generated_measurement_is_posted_to_existing_api_with_token(self, open_url):
+    def test_generated_measurement_is_posted_to_existing_api_without_token(self, open_url):
         response_context = Mock()
         response_context.status = 201
         response_context.__enter__ = Mock(return_value=response_context)
         response_context.__exit__ = Mock(return_value=False)
         open_url.return_value = response_context
         sensor = {"id": self.temperature.pk, "name": self.temperature.name, "sensor_type": "TEMPERATURE", "unit": "°C"}
-        result = runtime.post_measurement("http://127.0.0.1:8000", self.token.key, sensor, "22.50")
+        result = runtime.post_measurement("http://127.0.0.1:8000", sensor, "22.50")
         request = open_url.call_args.args[0]
         payload = json.loads(request.data.decode("utf-8"))
         self.assertEqual(result, 201)
         self.assertEqual(request.full_url, "http://127.0.0.1:8000/api/v1/measurements/")
-        self.assertEqual(request.get_header("Authorization"), f"Token {self.token.key}")
+        self.assertIsNone(request.get_header("Authorization"))
         self.assertEqual(payload["sensor"], self.temperature.pk)
         self.assertEqual(payload["value"], "22.50")
 
@@ -194,7 +193,7 @@ class SimulatorTests(TestCase):
     def test_api_network_error_is_reported(self, open_url):
         sensor = {"id": self.temperature.pk}
         with self.assertRaisesRegex(RuntimeError, "inaccessible"):
-            runtime.post_measurement("http://127.0.0.1:8000", self.token.key, sensor, "20.00")
+            runtime.post_measurement("http://127.0.0.1:8000", sensor, "20.00")
 
     @patch("apps.simulator.runtime.random.uniform")
     def test_generated_values_are_decimal_and_within_physical_limits(self, random_uniform):
@@ -220,8 +219,8 @@ class SimulatorTests(TestCase):
         self.assertEqual(response.json()["measurement_count"], 0)
         self.api.post(reverse("simulator:stop"), {}, format="json")
 
-    def test_status_endpoint_requires_authentication(self):
+    def test_status_endpoint_is_public(self):
         response = APIClient().get(reverse("simulator:status"))
-        self.assertIn(response.status_code, (401, 403))
+        self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "application/json")
 

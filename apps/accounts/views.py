@@ -19,6 +19,7 @@ class TokenCreateView(ObtainAuthToken):
 class CurrentUserView(APIView):
     """Return a minimal identity document without exposing credentials."""
 
+    authentication_classes = [TokenAuthentication]
     permission_classes = [IsAuthenticated]
 
     def get(self, request):

@@ -1,0 +1,5 @@
+Fichiers livrés hors documentation identiques à la référence : 175
+Interpréteur local : C:\Users\Pro\SmartFarm_1.0\.venv\bin\python.exe
+Python de base : C:\msys64\ucrt64
+Page principale HTTP locale : 200
+Sonde HTTPS locale : 200 avec validation du certificat

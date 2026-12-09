@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · SmartFarm{% endblock %}
+{% block content %}
+<p><a href="{% url 'iot:devices' %}">← Mes appareils IoT</a></p>
+<section class="panel iot-device-form">
+<h1>{{ title }}</h1>
+{% if action == 'archive' %}<p>L’appareil ne pourra plus envoyer de données ni recevoir de commandes. Vous pourrez encore consulter ses mesures.</p>{% endif %}
+{% if action == 'revoke' %}<p>La clé actuelle sera invalidée, et les commandes en attente seront annulées.</p>{% endif %}
+{% if action == 'renew' %}<p>La clé actuelle restera valable jusqu’à l’utilisation du nouveau code.</p>{% endif %}
+{% if not device %}<p>Ouvrez le portail SmartFarm de l’appareil et recopiez son identifiant. Choisissez ensuite son bâtiment et son espace.</p>{% endif %}
+<form method="post">
+  {% csrf_token %}
+  {% if action %}<input type="hidden" name="action" value="{{ action }}">{% endif %}
+  {% if legacy and action == 'renew' %}<p><label for="hardware-id">Identifiant affiché par le portail</label><input id="hardware-id" name="hardware_id" maxlength="15" required></p>{% endif %}
+  {% if form %}{{ form.as_p }}{% endif %}
+  <button type="submit">{% if action == 'edit' %}Enregistrer{% elif action == 'revoke' %}Confirmer la révocation{% elif action == 'archive' %}Confirmer la désassociation{% else %}Générer le code{% endif %}</button>
+</form>
+</section>
+{% endblock %}

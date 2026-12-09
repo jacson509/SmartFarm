@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Code d’association · SmartFarm{% endblock %}
+{% block content %}
+<p><a href="{% url 'iot:devices' %}">← Mes appareils IoT</a></p>
+<section class="panel iot-device-form">
+<h1>Installer {{ identifier }}</h1>
+<p>Le code est valable dix minutes.</p>
+<p><strong class="iot-code" id="pairing-code">{{ code }}</strong></p>
+<button type="button" class="button" id="copy-code" hidden>Copier le code</button>
+<p id="copy-status" role="status" aria-live="polite"></p>
+<ol>
+  <li>Si le réseau de configuration est éteint, maintiens le bouton de l’appareil cinq secondes.</li>
+  <li>Scanne le QR code de l’étiquette ou rejoins le réseau indiqué sur l’étiquette avec son mot de passe. Si le portail ne s’ouvre pas, va à <code>http://192.168.4.1</code>.</li>
+  <li>Choisis le Wi-Fi à utiliser, saisis son mot de passe et entre le code ci-dessus. Sélectionne <strong>Connecter mon appareil</strong>.</li>
+  <li>Une fois la connexion confirmée, reviens à ton Wi-Fi habituel. L’appareil apparaît en ligne dans SmartFarm.</li>
+</ol>
+<details><summary>Configuration avancée</summary>
+<p>Si l’appareil demande les réglages du site, utilise l’adresse <strong>{{ server_url }}</strong> et le certificat d’autorité fourni par ton administrateur.</p>
+</details>
+<p><a class="button" href="{% url 'iot:devices' %}">Voir les appareils</a></p>
+</section>
+<script>
+const copyCodeButton = document.getElementById("copy-code");
+if (navigator.clipboard) {
+  copyCodeButton.hidden = false;
+  copyCodeButton.addEventListener("click", async () => {
+    const status = document.getElementById("copy-status");
+    try {
+      await navigator.clipboard.writeText(document.getElementById("pairing-code").textContent.trim());
+      status.textContent = "Code copié.";
+    } catch {
+      status.textContent = "Sélectionne le code affiché pour le copier.";
+    }
+  });
+}
+</script>
+{% endblock %}

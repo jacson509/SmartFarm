@@ -27,15 +27,34 @@ SECRET_KEY = os.environ.get(
 )
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
+SMARTFARM_PROTECTED = os.environ.get("SMARTFARM_PROTECTED", "0") == "1"
+SMARTFARM_LOCAL_NETWORK = os.environ.get("SMARTFARM_LOCAL_NETWORK", "")
+SMARTFARM_OTA_RELEASE_PUBLIC = os.environ.get("SMARTFARM_OTA_RELEASE_PUBLIC", "")
+SMARTFARM_OTA_CONTROL_PRIVATE = os.environ.get("SMARTFARM_OTA_CONTROL_PRIVATE", "")
+SMARTFARM_OPENSSL = os.environ.get("SMARTFARM_OPENSSL", "openssl")
+if SMARTFARM_LOCAL_NETWORK and not SMARTFARM_PROTECTED:
+    raise RuntimeError("Le mode HTTP local exige le profil d’accès protégé.")
+if SMARTFARM_PROTECTED and not os.environ.get("DJANGO_SECRET_KEY"):
+    raise RuntimeError("DJANGO_SECRET_KEY est obligatoire en profil protégé.")
+if not SMARTFARM_LOCAL_NETWORK and os.environ.get("SMARTFARM_TRUST_TLS_PROXY") == "1":
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SESSION_COOKIE_SECURE = SMARTFARM_PROTECTED and not SMARTFARM_LOCAL_NETWORK
+CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
+if SMARTFARM_LOCAL_NETWORK:
+    SESSION_COOKIE_NAME = "smartfarm_local_session"
+    CSRF_COOKIE_NAME = "smartfarm_local_csrf"
 
-ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
+DEBUG = not SMARTFARM_PROTECTED and os.environ.get("DJANGO_DEBUG", "1") == "1"
+
+ALLOWED_HOSTS = [
+    "localhost", "127.0.0.1",
+    *(host.strip() for host in os.environ.get("SMARTFARM_ALLOWED_HOSTS", "").split(",") if host.strip()),
+]
 
 
 # Application definition
 
 INSTALLED_APPS = [
-    'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
@@ -43,12 +62,13 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'rest_framework.authtoken',
-    'apps.accounts.apps.AccountsConfig',
     'apps.facilities.apps.FacilitiesConfig',
     'apps.sensors.apps.SensorsConfig',
     'apps.actuators.apps.ActuatorsConfig',
     'apps.dashboard.apps.DashboardConfig',
     'apps.simulator.apps.SimulatorConfig',
+    'apps.accounts.apps.AccountsConfig',
+    'apps.iot',
 ]
 
 MIDDLEWARE = [
@@ -57,6 +77,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'apps.iot.middleware.ProtectedProfile',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -73,6 +94,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'apps.iot.middleware.profile_context',
             ],
         },
     },
@@ -87,29 +109,10 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': os.environ.get('SMARTFARM_DB_PATH') or BASE_DIR / 'db.sqlite3',
         'OPTIONS': {'timeout': 20},
     }
 }
-
-
-# Password validation
-# https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
-
-AUTH_PASSWORD_VALIDATORS = [
-    {
-        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
-    },
-]
 
 
 # Internationalization
@@ -125,26 +128,24 @@ USE_TZ = True
 
 MEASUREMENTS_PAGE_SIZE = max(1, int(os.environ.get("SMARTFARM_MEASUREMENTS_PAGE_SIZE", "20")))
 SIMULATOR_API_BASE_URL = os.environ.get("SMARTFARM_API_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
+LOGIN_URL = "accounts:login"
+LOGIN_REDIRECT_URL = "dashboard:home"
 SIMULATOR_TEMPERATURE_MIN = float(os.environ.get("SMARTFARM_SIMULATOR_TEMPERATURE_MIN", "18"))
 SIMULATOR_TEMPERATURE_MAX = float(os.environ.get("SMARTFARM_SIMULATOR_TEMPERATURE_MAX", "30"))
 SIMULATOR_HUMIDITY_MIN = float(os.environ.get("SMARTFARM_SIMULATOR_HUMIDITY_MIN", "40"))
 SIMULATOR_HUMIDITY_MAX = float(os.environ.get("SMARTFARM_SIMULATOR_HUMIDITY_MAX", "75"))
 
+# SmartFarm fonctionne en mode démonstration sans connexion utilisateur.
+# Les API sont publiques; les formulaires HTML gardent la protection CSRF.
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework.authentication.TokenAuthentication",
-    ],
+    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"] if SMARTFARM_PROTECTED else [],
     "DEFAULT_RENDERER_CLASSES": [
         "rest_framework.renderers.JSONRenderer",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
-        "rest_framework.permissions.IsAuthenticated",
+        "rest_framework.permissions.IsAuthenticated" if SMARTFARM_PROTECTED else "rest_framework.permissions.AllowAny",
     ],
 }
-
-LOGIN_URL = "accounts:login"
-LOGIN_REDIRECT_URL = "/"
-LOGOUT_REDIRECT_URL = "accounts:login"
 
 
 # Static files (CSS, JavaScript, Images)

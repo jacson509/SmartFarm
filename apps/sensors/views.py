@@ -1,16 +1,17 @@
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views.generic import CreateView, DetailView, ListView, TemplateView, UpdateView
 
 from apps.facilities.models import Building, Space
 from apps.facilities.services import archive_or_delete, has_related_records
+from apps.iot.models import Device
+from apps.iot.presentation import device_summary
 from apps.sensors.forms import SensorForm
 from apps.sensors.models import Sensor
 
 
-class SensorListView(LoginRequiredMixin, ListView):
+class SensorListView(ListView):
     model = Sensor
     template_name = "sensors/sensor_list.html"
     context_object_name = "sensors"
@@ -46,6 +47,9 @@ class SensorListView(LoginRequiredMixin, ListView):
                 "buildings": Building.objects.all(),
                 "spaces": Space.objects.select_related("building").all(),
                 "sensor_types": Sensor.SensorType.choices,
+                "iot_sensors": [device_summary(device, include_stale=True) for device in Device.objects.select_related(
+                    "space__building", "actuator",
+                ).order_by("identifier")],
                 "selected_sensor_type": self.request.GET.get("sensor_type", ""),
                 "selected_building": self.request.GET.get("building", ""),
                 "selected_space": self.request.GET.get("space", ""),
@@ -55,14 +59,14 @@ class SensorListView(LoginRequiredMixin, ListView):
         return context
 
 
-class SensorDetailView(LoginRequiredMixin, DetailView):
+class SensorDetailView(DetailView):
     model = Sensor
     queryset = Sensor.objects.select_related("space", "space__building")
     template_name = "sensors/sensor_detail.html"
     context_object_name = "sensor"
 
 
-class SensorCreateView(LoginRequiredMixin, CreateView):
+class SensorCreateView(CreateView):
     model = Sensor
     form_class = SensorForm
     template_name = "sensors/sensor_form.html"
@@ -83,7 +87,7 @@ class SensorCreateView(LoginRequiredMixin, CreateView):
         return reverse("sensors:sensor-detail", kwargs={"pk": self.object.pk})
 
 
-class SensorUpdateView(LoginRequiredMixin, UpdateView):
+class SensorUpdateView(UpdateView):
     model = Sensor
     form_class = SensorForm
     template_name = "sensors/sensor_form.html"
@@ -104,7 +108,7 @@ class SensorUpdateView(LoginRequiredMixin, UpdateView):
         return reverse("sensors:sensor-detail", kwargs={"pk": self.object.pk})
 
 
-class SensorDeleteView(LoginRequiredMixin, TemplateView):
+class SensorDeleteView(TemplateView):
     template_name = "sensors/confirm_delete.html"
 
     def get_context_data(self, **kwargs):

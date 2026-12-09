@@ -1,0 +1,15 @@
+SmartFarm — Firmware 1.0.0 — 26 novembre 2026
+
+esp32da : ESP32-WROOM-DA Module, esp32:esp32:esp32da
+esp32   : ESP32 Dev Module, esp32:esp32:esp32
+Cœur Espressif 3.3.12, partition Default 4MB with spiffs.
+
+Après identification de la carte et du port COM, utiliser le dossier du profil choisi.
+Laisser les contacts de puissance du relais libres et suivre la checklist physique.
+
+arduino-cli upload -p COMx --fqbn esp32:esp32:esp32da --input-dir .\esp32da
+arduino-cli upload -p COMx --fqbn esp32:esp32:esp32 --input-dir .\esp32
+
+Le relais de démonstration est actif à LOW. GPIO26 à HIGH commande OFF.
+Ne pas utiliser l’image fusionnée pour une mise à jour qui doit préserver la NVS.
+Les binaires ont été compilés sans téléversement ni validation matérielle.

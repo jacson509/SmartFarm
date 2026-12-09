@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Paramètres · SmartFarm{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Paramètres</h1></div></div>
+<div class="dashboard-stats">
+  <article class="dashboard-stat"><h2>Bâtiments</h2><a href="{% url 'facilities:building-list' %}">Gérer les bâtiments et les effectifs</a></article>
+  <article class="dashboard-stat"><h2>Espaces</h2><a href="{% url 'facilities:space-list' %}">Gérer les espaces</a></article>
+  <article class="dashboard-stat"><h2>Capteurs</h2><a href="{% url 'sensors:sensor-list' %}">Gérer les capteurs</a></article>
+</div>
+<section class="panel">
+  <h2>Seuils environnementaux</h2>
+  <p class="muted">Configurez les seuils par bâtiment selon le type d’élevage, le groupe d’âge et les recommandations applicables. L’option « Seuils bas » signale les valeurs sous le seuil.</p>
+  {% if thresholds %}
+    <ul>{% for threshold in thresholds %}<li>{{ threshold.building }} · {{ threshold.get_metric_display }} · {% if threshold.low %}bas{% else %}haut{% endif %} · Attention {{ threshold.warning|floatformat:"-2" }} · Critique {{ threshold.critical|floatformat:"-2" }} {% if perms.iot.change_threshold %}<a href="{% url 'iot:threshold-edit' threshold.pk %}">Modifier</a>{% endif %}</li>{% endfor %}</ul>
+  {% else %}<p>Aucun seuil configuré.</p>{% endif %}
+  {% if form %}<details {% if form.errors %}open{% endif %}><summary>Ajouter un seuil</summary>
+    <form method="post" class="stack-form">{% csrf_token %}{{ form.as_p }}<button>Enregistrer le seuil</button></form>
+  </details>{% elif not user.is_authenticated %}<a href="{% url 'accounts:login' %}?next={% url 'iot:settings' %}">Se connecter pour configurer les seuils</a>{% endif %}
+</section>
+<section class="panel">
+  <h2>ESP32 et modes de ventilation</h2>
+  <p class="muted">Le mode automatique utilise les seuils CO₂ du relais et un intervalle minimal entre les commandes.</p>
+  <ul>{% for device in devices %}
+    <li>{{ device.identifier }} · {{ device.space }} · {% if device.automatic %}Automatique{% else %}Manuel{% endif %}
+    {% if perms.iot.change_device %}<a href="{% url 'iot:device-edit' device.pk %}">Configurer</a>{% endif %}</li>
+  {% empty %}<li>Aucun appareil enregistré.</li>{% endfor %}</ul>
+</section>
+{% endblock %}

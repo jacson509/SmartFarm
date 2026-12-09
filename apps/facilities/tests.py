@@ -116,12 +116,11 @@ class FacilitiesTests(TestCase):
         self.assertEqual([item["id"] for item in filtered.json()], [first_space.pk])
         self.assertEqual(invalid_filter.status_code, 400)
 
-    def test_api_requires_token_and_returns_json(self):
-        response = self.api.get(reverse("building-list"))
+    def test_api_is_public_and_returns_json(self):
+        response = APIClient().get(reverse("building-list"))
 
-        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "application/json")
-        self.assertIn("detail", response.json())
 
     def test_token_authorizes_api_access(self):
         self.authorize_api()
@@ -168,13 +167,9 @@ class FacilitiesTests(TestCase):
         self.assertEqual(response.status_code, 204)
         self.assertFalse(Space.objects.filter(pk=space.pk).exists())
 
-    def test_html_facility_pages_require_login(self):
+    def test_html_facility_pages_are_public(self):
         response = self.client.get(reverse("facilities:building-list"))
-
-        self.assertRedirects(
-            response,
-            f"{reverse('accounts:login')}?next={reverse('facilities:building-list')}",
-        )
+        self.assertEqual(response.status_code, 200)
 
     def test_html_list_detail_create_update_and_delete_pages_render(self):
         self.client.force_login(self.user)

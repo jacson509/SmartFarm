@@ -157,6 +157,7 @@ class MeasurementSerializer(serializers.ModelSerializer):
             "recorded_at",
             "received_at",
             "created_at",
+            "origin",
         )
         read_only_fields = ("id", "unit", "received_at", "created_at")
 

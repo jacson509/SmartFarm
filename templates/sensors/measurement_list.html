@@ -9,6 +9,7 @@
     </div>
     {% if history_sensor %}<a class="button button-secondary" href="{% url 'sensors:sensor-detail' history_sensor.pk %}">Retour au capteur</a>{% endif %}
   </div>
+  <p class="inline-actions"><a href="{% url 'iot:history' %}">Relevés physiques du SEN66</a></p>
   <form method="get" class="filter-bar measurement-filter">
     <label for="measurement-building">Bâtiment</label>
     <select id="measurement-building" name="building">
@@ -27,6 +28,9 @@
     </select>
     <label for="measurement-date-from">Du</label><input id="measurement-date-from" type="date" name="date_from" value="{{ selected_date_from }}">
     <label for="measurement-date-to">Au</label><input id="measurement-date-to" type="date" name="date_to" value="{{ selected_date_to }}">
+    <label for="measurement-origin">Origine</label>
+    <select id="measurement-origin" name="origin"><option value="">Toutes</option>
+    {% for value, label in origins %}<option value="{{ value }}" {% if selected_origin == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
     <label for="measurement-ordering">Tri</label>
     <select id="measurement-ordering" name="ordering">
       <option value="-recorded_at" {% if selected_ordering == "-recorded_at" %}selected{% endif %}>Plus récent</option>
@@ -38,12 +42,13 @@
   {% if filter_error %}<p class="message message-error" role="alert">{{ filter_error }}</p>{% endif %}
   {% if measurements %}
     <div class="table-wrap"><table>
-      <thead><tr><th>Capteur</th><th>Bâtiment / espace</th><th>Valeur</th><th>Date de mesure</th><th>Reçue le</th></tr></thead>
+      <thead><tr><th>Capteur</th><th>Bâtiment / espace</th><th>Valeur</th><th>Origine</th><th>Date de mesure</th><th>Reçue le</th></tr></thead>
       <tbody>{% for measurement in measurements %}
         <tr>
           <td><a href="{% url 'sensors:measurement-detail' measurement.pk %}">{{ measurement.sensor.name }}</a></td>
           <td>{{ measurement.sensor.space.building.name }}<br><span class="muted">{{ measurement.sensor.space.name }}</span></td>
           <td><strong>{{ measurement.value }} {{ measurement.sensor.unit }}</strong></td>
+          <td>{{ measurement.get_origin_display }}</td>
           <td>{{ measurement.recorded_at|localtime|date:"Y-m-d H:i:s T" }}</td>
           <td>{{ measurement.received_at|localtime|date:"Y-m-d H:i:s T" }}</td>
         </tr>

@@ -1,0 +1,18 @@
+{% if connected_sensors is not None %}<span hidden data-connected-sensors="{{ connected_sensors }}"></span>{% endif %}
+{% if not relays_only %}
+<div class="section-heading">
+  <h2>Conditions actuelles</h2>
+  <span class="pill pill-normal">Mesures physiques · SEN66</span>
+</div>
+<div class="live-meta">
+  {% if summary.device %}
+    <span><strong>{{ summary.device.space.building.name }}</strong> · {{ summary.device.space.name }}</span>
+    <span class="pill {% if summary.device.online %}pill-normal{% else %}pill-warning{% endif %}">{% if summary.device.online %}ESP32 connecté{% else %}ESP32 hors ligne{% endif %}</span>
+  {% else %}<span>Aucun ESP32 associé à un espace actif.</span>{% endif %}
+  <span>Dernière mesure reçue <strong>{{ summary.reading.received_at|date:"d/m/Y H:i:s"|default:"—" }}</strong></span>
+  <span>Qualité de l’air <strong>{{ summary.air }}</strong></span>
+</div>
+{% include "iot/metrics.html" with cards=summary.cards %}
+{% endif %}
+<div class="section-heading"><h2>Ventilation</h2><a href="{% url 'actuators:all-command-list' %}">Historique des commandes</a></div>
+<div class="relay-grid">{% include "iot/relays.html" %}</div>

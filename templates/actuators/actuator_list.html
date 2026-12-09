@@ -5,6 +5,11 @@
     <div><p class="eyebrow">Équipements</p><h1>Actionneurs</h1></div>
     <a class="button" href="{% url 'actuators:actuator-create' %}">Ajouter un actionneur</a>
   </div>
+  <div id="live-region" data-refresh-url="{% url 'iot:snapshot' %}?relays=only">
+    {% include "iot/live.html" with relays_only=True %}
+  </div>
+  <p id="relay-feedback" role="status"></p>
+  <div class="section-heading"><h2>Inventaire des actionneurs</h2></div>
   <form method="get" class="filter-bar actuator-filter">
     <label for="actuator-building-filter">Bâtiment</label>
     <select id="actuator-building-filter" name="building"><option value="">Tous</option>{% for building in buildings %}<option value="{{ building.pk }}" {% if selected_building == building.pk|stringformat:"s" %}selected{% endif %}>{{ building.name }}</option>{% endfor %}</select>

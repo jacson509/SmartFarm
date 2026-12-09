@@ -102,9 +102,9 @@ class ActuatorTests(TestCase):
         response = self.api.post(reverse("actuator-list"), self.actuator_payload(), format="json")
         self.assertEqual(response.status_code, 400)
 
-    def test_api_requires_authentication_and_returns_json(self):
-        response = self.api.get(reverse("actuator-list"))
-        self.assertEqual(response.status_code, 401)
+    def test_api_is_public_and_returns_json(self):
+        response = APIClient().get(reverse("actuator-list"))
+        self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "application/json")
 
     def test_api_accepts_valid_token(self):
@@ -231,13 +231,10 @@ class ActuatorTests(TestCase):
         with self.assertRaises(ValidationError):
             command.save()
 
-    def test_html_actuator_pages_require_login_and_render_for_authenticated_user(self):
+    def test_html_actuator_pages_are_public(self):
         actuator = self.make_actuator()
         for url in (reverse("actuators:actuator-list"), reverse("actuators:actuator-detail", args=(actuator.pk,))):
-            self.assertEqual(self.client.get(url).status_code, 302)
-        self.client.login(username="actuator-user", password="SafeTestPassword-42")
-        self.assertEqual(self.client.get(reverse("actuators:actuator-list")).status_code, 200)
-        self.assertEqual(self.client.get(reverse("actuators:actuator-detail", args=(actuator.pk,))).status_code, 200)
+            self.assertEqual(self.client.get(url).status_code, 200)
 
     def test_html_command_creation_and_history(self):
         self.client.login(username="actuator-user", password="SafeTestPassword-42")

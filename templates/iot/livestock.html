@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ label }} · SmartFarm{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>{{ label }}</h1></div><a class="button" href="{% url 'facilities:building-create' %}">Ajouter un bâtiment</a></div>
+{% for section in sections %}
+  <section class="livestock-section">
+    <div class="section-heading"><h2>{{ section.building.name }}</h2><a href="{% url 'facilities:building-update' section.building.pk %}">Modifier</a></div>
+    <div class="panel">
+      <p><strong>{{ section.building.animal_count }}</strong> animaux · effectif saisi manuellement{% if section.building.animal_group %} · {{ section.building.animal_group }}{% endif %}</p>
+      {% if section.building.description %}<p>{{ section.building.description }}</p>{% endif %}
+      {% if not section.building.is_active %}<span class="pill">Bâtiment archivé</span>{% endif %}
+      {% for space in section.building.spaces.all %}
+        <div class="space-group">
+          <h3><a href="{% url 'facilities:space-detail' space.pk %}">{{ space.name }}</a></h3>
+          <p>Capteurs classiques · {% for sensor in space.sensors.all %}{{ sensor.name }}{% if not forloop.last %}, {% endif %}{% empty %}Aucun{% endfor %}</p>
+          <p>Actionneurs · {% for actuator in space.actuators.all %}<a href="{% url 'actuators:actuator-detail' actuator.pk %}">{{ actuator.name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}Aucun{% endfor %}</p>
+        </div>
+      {% empty %}<p class="muted">Aucun espace associé.</p>{% endfor %}
+    </div>
+    {% for summary in section.summaries %}
+      <div class="section-heading"><h3>{{ summary.device.space.name }} · SEN66</h3><span class="pill">{{ summary.device.identifier }}</span></div>
+      {% include "iot/metrics.html" with cards=summary.cards %}
+    {% empty %}<p class="muted">Données SEN66 indisponibles pour ce bâtiment.</p>{% endfor %}
+    <p><a href="{% url 'iot:history' %}?building={{ section.building.pk }}">Historique SEN66 de ce bâtiment</a></p>
+  </section>
+{% empty %}<div class="empty-state"><h2>Aucun bâtiment enregistré</h2><p>Créez un bâtiment et choisissez le type d’élevage.</p></div>{% endfor %}
+{% endblock %}

@@ -1,14 +1,16 @@
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
+from django.utils import timezone
 from django.views.generic import CreateView, DetailView, ListView, TemplateView, UpdateView
 
 from apps.facilities.models import Building, Space
 from apps.facilities.services import archive_or_delete, has_related_records
 from apps.actuators.forms import ActuatorCommandForm, ActuatorForm
 from apps.actuators.models import Actuator, ActuatorCommand
+from apps.iot.presentation import relay_rows
+from apps.iot.services import expire_commands
 
 
 def can_receive_command(actuator):
@@ -16,10 +18,11 @@ def can_receive_command(actuator):
         actuator.is_active
         and actuator.space.is_active
         and actuator.space.building.is_active
+        and not hasattr(actuator, "iot_device")
     )
 
 
-class ActuatorListView(LoginRequiredMixin, ListView):
+class ActuatorListView(ListView):
     model = Actuator
     template_name = "actuators/actuator_list.html"
     context_object_name = "actuators"
@@ -52,6 +55,7 @@ class ActuatorListView(LoginRequiredMixin, ListView):
                 "buildings": Building.objects.all(),
                 "spaces": Space.objects.select_related("building").all(),
                 "actuator_types": Actuator.ActuatorType.choices,
+                "relays": relay_rows(),
                 "selected_building": self.request.GET.get("building", ""),
                 "selected_space": self.request.GET.get("space", ""),
                 "selected_type": self.request.GET.get("actuator_type", ""),
@@ -61,7 +65,7 @@ class ActuatorListView(LoginRequiredMixin, ListView):
         return context
 
 
-class ActuatorDetailView(LoginRequiredMixin, DetailView):
+class ActuatorDetailView(DetailView):
     model = Actuator
     queryset = Actuator.objects.select_related("space", "space__building")
     template_name = "actuators/actuator_detail.html"
@@ -74,7 +78,7 @@ class ActuatorDetailView(LoginRequiredMixin, DetailView):
         return context
 
 
-class ActuatorCreateView(LoginRequiredMixin, CreateView):
+class ActuatorCreateView(CreateView):
     model = Actuator
     form_class = ActuatorForm
     template_name = "actuators/actuator_form.html"
@@ -98,7 +102,7 @@ class ActuatorCreateView(LoginRequiredMixin, CreateView):
         return reverse("actuators:actuator-detail", kwargs={"pk": self.object.pk})
 
 
-class ActuatorUpdateView(LoginRequiredMixin, UpdateView):
+class ActuatorUpdateView(UpdateView):
     model = Actuator
     form_class = ActuatorForm
     template_name = "actuators/actuator_form.html"
@@ -122,7 +126,7 @@ class ActuatorUpdateView(LoginRequiredMixin, UpdateView):
         return reverse("actuators:actuator-detail", kwargs={"pk": self.object.pk})
 
 
-class ActuatorDeleteView(LoginRequiredMixin, TemplateView):
+class ActuatorDeleteView(TemplateView):
     template_name = "actuators/confirm_delete.html"
 
     def get_context_data(self, **kwargs):
@@ -156,7 +160,7 @@ class ActuatorDeleteView(LoginRequiredMixin, TemplateView):
         return redirect("actuators:actuator-list")
 
 
-class ActuatorCommandHistoryView(LoginRequiredMixin, ListView):
+class ActuatorCommandHistoryView(ListView):
     model = ActuatorCommand
     template_name = "actuators/command_list.html"
     context_object_name = "commands"
@@ -170,6 +174,7 @@ class ActuatorCommandHistoryView(LoginRequiredMixin, ListView):
         return self.actuator
 
     def get_queryset(self):
+        expire_commands(timezone.now())
         queryset = self.get_actuator().commands.select_related(
             "actuator", "actuator__space", "actuator__space__building"
         )
@@ -211,12 +216,13 @@ class ActuatorCommandHistoryView(LoginRequiredMixin, ListView):
         return context
 
 
-class AllActuatorCommandHistoryView(LoginRequiredMixin, ListView):
+class AllActuatorCommandHistoryView(ListView):
     model = ActuatorCommand
     template_name = "actuators/all_command_list.html"
     context_object_name = "commands"
 
     def get_queryset(self):
+        expire_commands(timezone.now())
         queryset = ActuatorCommand.objects.select_related(
             "actuator", "actuator__space", "actuator__space__building"
         )
@@ -245,20 +251,21 @@ class AllActuatorCommandHistoryView(LoginRequiredMixin, ListView):
         return context
 
 
-class ActuatorCommandCreateView(LoginRequiredMixin, CreateView):
+class ActuatorCommandCreateView(CreateView):
     model = ActuatorCommand
     form_class = ActuatorCommandForm
     template_name = "actuators/command_form.html"
 
     def dispatch(self, request, *args, **kwargs):
-        if request.user.is_authenticated:
-            self.actuator = get_object_or_404(
-                Actuator.objects.select_related("space", "space__building"),
-                pk=self.kwargs["pk"],
-            )
-            if not can_receive_command(self.actuator):
-                messages.error(request, "Cet actionneur, son espace ou son bâtiment est inactif; aucune commande ne peut être créée.")
-                return redirect("actuators:actuator-detail", pk=self.actuator.pk)
+        self.actuator = get_object_or_404(
+            Actuator.objects.select_related("space", "space__building"),
+            pk=self.kwargs["pk"],
+        )
+        if hasattr(self.actuator, "iot_device"):
+            return redirect("actuators:actuator-list")
+        if not can_receive_command(self.actuator):
+            messages.error(request, "Cet actionneur, son espace ou son bâtiment est inactif; aucune commande ne peut être créée.")
+            return redirect("actuators:actuator-detail", pk=self.actuator.pk)
         return super().dispatch(request, *args, **kwargs)
 
     def get_form_kwargs(self):

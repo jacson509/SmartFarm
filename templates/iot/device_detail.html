@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ device.display_name }} · SmartFarm{% endblock %}
+{% block content %}
+<p><a href="{% url 'iot:devices' %}">← Mes appareils IoT</a></p>
+<header class="page-heading"><h1>{{ device.display_name }}</h1></header>
+<section class="panel">
+<p>{{ device.identifier }} · {{ device.kind }} · {{ device.space.building.name }} / {{ device.space.name }}</p>
+<p><strong>{% if device.archived_at %}Désassocié{% elif device.online %}En ligne{% elif not device.enabled %}Accès révoqué{% elif device.access_expired %}Accès expiré{% elif not device.last_seen_at %}Installation en attente du premier contact{% else %}Hors ligne{% endif %}</strong> · Firmware {{ device.firmware|default:"—" }}</p>
+{% if device.last_seen_at %}<p>Dernier contact {{ device.last_seen_at|date:"j M Y H:i:s" }}</p>{% endif %}
+{% if perms.iot.change_device %}
+<nav class="iot-device-actions" aria-label="Gestion de l’appareil">
+  <a href="{% url 'iot:device-manage' device.identifier %}">Modifier</a>
+  <a href="{% url 'iot:device-manage' device.identifier %}?action=renew">Renouveler l’accès</a>
+  {% if device.enabled %}<a href="{% url 'iot:device-manage' device.identifier %}?action=revoke">Révoquer l’accès</a>{% endif %}
+  {% if perms.iot.delete_device and not device.archived_at %}<a href="{% url 'iot:device-manage' device.identifier %}?action=archive">Désassocier</a>{% endif %}
+</nav>
+{% endif %}
+{% if device.actuator %}<p>Relais rapporté <strong>{{ device.current_relay|default:"indisponible" }}</strong>{% if device.automatic %} · Mode automatique{% endif %}</p>{% endif %}
+{% if perms.actuators.add_actuatorcommand and device.online and device.actuator and not device.automatic %}
+<form method="post" action="{% url 'iot:device-command' device.identifier %}" class="iot-device-actions">
+  {% csrf_token %}<button name="command" value="ON">Activer le relais</button><button name="command" value="OFF">Désactiver le relais</button>
+</form>
+{% endif %}
+</section>
+<section class="panel">
+<h2>Dernières valeurs</h2>
+<div class="iot-device-grid">
+{% for card in cards %}<div><strong>{{ card.label }}</strong><br>{{ card.value|default_if_none:"—" }} {{ card.unit }}</div>{% empty %}<p>Aucun relevé disponible.</p>{% endfor %}
+</div>
+</section>
+<section class="panel">
+<h2>Historique des mesures</h2>
+<div class="iot-table"><table><thead><tr><th scope="col">Date</th><th scope="col">Espace</th><th scope="col">Relais</th><th scope="col">Température</th><th scope="col">Humidité</th><th scope="col">PM1</th><th scope="col">PM2,5</th><th scope="col">PM4</th><th scope="col">PM10</th><th scope="col">VOC</th><th scope="col">NOx</th><th scope="col">CO₂</th></tr></thead>
+<tbody>{% for reading in readings %}<tr><td>{{ reading.received_at|date:"j M Y H:i:s" }}</td><td>{{ reading.space.name }}</td><td>{{ reading.relay }}</td><td>{{ reading.temperature|default_if_none:"—" }}</td><td>{{ reading.humidity|default_if_none:"—" }}</td><td>{{ reading.pm1|default_if_none:"—" }}</td><td>{{ reading.pm25|default_if_none:"—" }}</td><td>{{ reading.pm4|default_if_none:"—" }}</td><td>{{ reading.pm10|default_if_none:"—" }}</td><td>{{ reading.voc|default_if_none:"—" }}</td><td>{{ reading.nox|default_if_none:"—" }}</td><td>{{ reading.co2|default_if_none:"—" }}</td></tr>{% empty %}<tr><td colspan="12">Aucun relevé.</td></tr>{% endfor %}</tbody></table></div>
+<p>{% if readings.has_previous %}<a href="?page={{ readings.previous_page_number }}">Précédente</a> · {% endif %}Page {{ readings.number }}{% if readings.has_next %} · <a href="?page={{ readings.next_page_number }}">Suivante</a>{% endif %}</p>
+</section>
+{% if commands %}
+<section class="panel"><h2>Dernières commandes</h2>
+<ul>{% for command in commands %}<li>{{ command.requested_at|date:"j M Y H:i:s" }} · {{ command.value }} · {{ command.get_status_display }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

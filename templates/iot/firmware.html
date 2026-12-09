@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Mises à jour ESP32 · SmartFarm{% endblock %}
+{% block content %}
+<p><a href="{% url 'iot:devices' %}">← Mes appareils IoT</a></p>
+<h1>Mises à jour ESP32</h1>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+<section class="panel">
+  <h2>Importer un firmware signé</h2>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <label>Application ESP32 <input type="file" name="image" accept=".bin" required></label>
+    <label>Signature <input type="file" name="signature" accept=".sig" required></label>
+    <label>Version <input name="version" maxlength="32" required></label>
+    <label>Compilation <input name="build" type="number" min="1" max="2147483647" required></label>
+    <button name="action" value="upload">Vérifier et importer</button>
+  </form>
+</section>
+<section class="panel">
+  <h2>Appareils</h2>
+  {% for device, updates in table %}
+    <h3>{{ device.display_name }}</h3>
+    <p>Version {{ device.firmware|default:"inconnue" }}{% if device.firmware_build %} · Compilation {{ device.firmware_build }}{% endif %}</p>
+    {% if updates %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="device" value="{{ device.identifier }}">
+        <label>Mise à jour disponible <select name="release">
+          {% for release in updates %}<option value="{{ release.pk }}">{{ release.version }} · {{ release.build }}</option>{% endfor %}
+        </select></label>
+        <button name="action" value="update">Planifier la mise à jour</button>
+      </form>
+    {% elif device.ota_capacity %}
+      <p>Aucune mise à jour compatible disponible.</p>
+    {% else %}
+      <p>Première installation USB du firmware OTA requise.</p>
+    {% endif %}
+  {% empty %}<p>Aucun appareil enregistré.</p>{% endfor %}
+</section>
+<section class="panel">
+  <h2>Historique et progression</h2>
+  <p><a href="{% url 'iot:firmware-dashboard' %}">Actualiser</a></p>
+  <ul>
+  {% for job in jobs %}
+    <li>{{ job.device.display_name }} · {{ job.release.version }} · {{ job.get_state_display }} · {{ job.progress }} % · {{ job.updated_at }}
+      {% if job.detail %}<span>{{ job.detail }}</span>{% endif %}
+      {% if job.state == "confirmed" and job.release.build < job.device.firmware_build %}
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="device" value="{{ job.device.identifier }}">
+          <input type="hidden" name="release" value="{{ job.release.pk }}">
+          <button name="action" value="rollback">Restaurer cette version</button>
+        </form>
+      {% endif %}
+    </li>
+  {% empty %}<li>Aucune mise à jour demandée.</li>{% endfor %}
+  </ul>
+</section>
+{% endblock %}
+

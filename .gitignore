@@ -10,9 +10,17 @@ ENV/
 # Django local data and secrets
 /db.sqlite3
 *.sqlite3
+*.sqlite3-*
+*.sqlite3-query
 .env
 .env.*
 !.env.example
+*.bak
+*.key
+*.p12
+*.pfx
+*.pem
+/installation/tls-local-*/
 
 # Django collected/static artifacts
 /staticfiles/
@@ -23,3 +31,9 @@ ENV/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Outils locaux et caches de développement
+.cache/
+.co[d]ex/
+co[d]ex-runtimes/
+/firmware/SmartFarmESP32/local_config.h

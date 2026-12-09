@@ -1,0 +1,119 @@
+[
+  {
+    "id": "ef3dc063c321ac19",
+    "type": "tab",
+    "label": "SmartFarm – diagnostic des boutons",
+    "disabled": true,
+    "info": "Essai en lecture seule. Le flux vérifie les changements du registre de commande 4x-21 (offset 20) et journalise le message qui serait publié. Il ne contient aucun nœud MQTT de sortie."
+  },
+  {
+    "id": "7db0896426ad5c10",
+    "type": "comment",
+    "z": "ef3dc063c321ac19",
+    "name": "Lecture seule sur 4x-21. Relever OFF puis ON dans Débogage.",
+    "info": "Activer cet onglet pour observer les changements du registre 20 via le serveur Modbus TCP local. La première lecture est ignorée pour éviter de rejouer une commande déjà présente. Faire un appui par état et attendre l’apparition du message. Les appuis répétés avec la même valeur et les transitions plus rapides que la cadence de lecture ne sont pas journalisés. Ce flux n’actionne pas le relais. Pour vérifier le contact physique, identifier d’abord COM–NC ou COM–NO et confirmer l’absence de charge.",
+    "x": 340,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "9ee17a66b981ed04",
+    "type": "modbus-read",
+    "z": "ef3dc063c321ac19",
+    "name": "Lire 4x-21 en boucle locale",
+    "topic": "",
+    "showStatusActivities": false,
+    "logIOActivities": false,
+    "showErrors": true,
+    "showWarnings": true,
+    "unitid": "1",
+    "dataType": "HoldingRegister",
+    "adr": "20",
+    "quantity": "1",
+    "rate": "300",
+    "rateUnit": "ms",
+    "delayOnStart": false,
+    "enableDeformedMessages": false,
+    "startDelayTime": "",
+    "server": "f7c11989c7f0a20d",
+    "useIOFile": false,
+    "ioFile": "",
+    "useIOForPayload": false,
+    "emptyMsgOnFail": true,
+    "x": 180,
+    "y": 140,
+    "wires": [
+      [
+        "6ac16f7d2eff8384"
+      ],
+      []
+    ]
+  },
+  {
+    "id": "6ac16f7d2eff8384",
+    "type": "function",
+    "z": "ef3dc063c321ac19",
+    "name": "Traduire 0 → OFF et 1 → ON",
+    "func": "const values = msg.payload;\nconst value = Array.isArray(values) && values.length === 1 ? values[0] : null;\nif (value !== 0 && value !== 1) {\n    context.set(\"derniereValeur\", null);\n    context.set(\"derniereLecture\", null);\n    return null;\n}\n\nconst now = Date.now();\nconst previous = context.get(\"derniereValeur\");\nconst lastRead = context.get(\"derniereLecture\");\ncontext.set(\"derniereValeur\", value);\ncontext.set(\"derniereLecture\", now);\n\n// La première lecture et la première lecture après une coupure servent de référence.\nif ((previous !== 0 && previous !== 1) || !lastRead || now - lastRead > 2000 || value === previous) {\n    return null;\n}\n\nreturn {\n    topic: \"air/qualite/relais/commande\",\n    payload: value === 1 ? \"ON\" : \"OFF\",\n    retain: false,\n    relay: { value, contactNC: value === 1 ? \"ouvert\" : \"fermé\" }\n};",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "context.set(\"derniereValeur\", null);\ncontext.set(\"derniereLecture\", null);",
+    "finalize": "",
+    "libs": [],
+    "x": 455,
+    "y": 140,
+    "wires": [
+      [
+        "5b07b01ac1dfaef9"
+      ]
+    ]
+  },
+  {
+    "id": "5b07b01ac1dfaef9",
+    "type": "debug",
+    "z": "ef3dc063c321ac19",
+    "name": "Commande détectée (sans action)",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 753,
+    "y": 140,
+    "wires": []
+  },
+  {
+    "id": "f7c11989c7f0a20d",
+    "type": "modbus-client",
+    "name": "Serveur SmartFarm local 1502",
+    "clienttype": "tcp",
+    "bufferCommands": true,
+    "stateLogEnabled": false,
+    "queueLogEnabled": false,
+    "failureLogEnabled": true,
+    "tcpHost": "127.0.0.1",
+    "tcpPort": "1502",
+    "tcpType": "DEFAULT",
+    "serialPort": "/dev/ttyUSB",
+    "serialType": "RTU-BUFFERD",
+    "serialBaudrate": "9600",
+    "serialDatabits": "8",
+    "serialStopbits": "1",
+    "serialParity": "none",
+    "serialConnectionDelay": "100",
+    "serialAsciiResponseStartDelimiter": "0x3A",
+    "unit_id": "1",
+    "commandDelay": "1",
+    "clientTimeout": "1000",
+    "reconnectOnTimeout": true,
+    "reconnectTimeout": "2000",
+    "parallelUnitIdsAllowed": false,
+    "showErrors": true,
+    "showWarnings": true,
+    "showLogs": false
+  }
+]

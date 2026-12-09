@@ -38,9 +38,9 @@ class DashboardTests(TestCase):
             recorded_at=recorded_at or timezone.now(),
         )
 
-    def test_dashboard_requires_login(self):
+    def test_dashboard_is_public(self):
         response = self.client.get(reverse("dashboard:home"))
-        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.status_code, 200)
 
     def test_authenticated_dashboard_renders(self):
         self.client.login(username="dashboard-user", password="SafeTestPassword-42")
@@ -101,10 +101,10 @@ class DashboardTests(TestCase):
         self.assertContains(response, "Ventilateur")
         self.assertContains(response, "En attente")
 
-    def test_dashboard_endpoints_require_authentication(self):
+    def test_dashboard_endpoints_are_public(self):
         for name in ("api-summary", "api-environment", "api-measurements", "api-actuators"):
-            response = self.api.get(reverse(f"dashboard:{name}"))
-            self.assertEqual(response.status_code, 401)
+            response = APIClient().get(reverse(f"dashboard:{name}"))
+            self.assertEqual(response.status_code, 200)
 
     def test_dashboard_api_summary_and_data_endpoints(self):
         self.create_sensor(Sensor.SensorType.TEMPERATURE, "Température", "20")

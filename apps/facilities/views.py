@@ -1,5 +1,4 @@
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import redirect
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
@@ -10,13 +9,13 @@ from apps.facilities.models import Building, Space
 from apps.facilities.services import archive_or_delete, has_related_records
 
 
-class BuildingListView(LoginRequiredMixin, ListView):
+class BuildingListView(ListView):
     model = Building
     template_name = "facilities/building_list.html"
     context_object_name = "buildings"
 
 
-class BuildingDetailView(LoginRequiredMixin, DetailView):
+class BuildingDetailView(DetailView):
     model = Building
     template_name = "facilities/building_detail.html"
     context_object_name = "building"
@@ -28,7 +27,7 @@ class BuildingDetailView(LoginRequiredMixin, DetailView):
         return context
 
 
-class BuildingCreateView(LoginRequiredMixin, CreateView):
+class BuildingCreateView(CreateView):
     model = Building
     form_class = BuildingForm
     template_name = "facilities/object_form.html"
@@ -48,7 +47,7 @@ class BuildingCreateView(LoginRequiredMixin, CreateView):
         return reverse("facilities:building-detail", kwargs={"pk": self.object.pk})
 
 
-class BuildingUpdateView(LoginRequiredMixin, UpdateView):
+class BuildingUpdateView(UpdateView):
     model = Building
     form_class = BuildingForm
     template_name = "facilities/object_form.html"
@@ -68,7 +67,7 @@ class BuildingUpdateView(LoginRequiredMixin, UpdateView):
         return reverse("facilities:building-detail", kwargs={"pk": self.object.pk})
 
 
-class BuildingDeleteView(LoginRequiredMixin, TemplateView):
+class BuildingDeleteView(TemplateView):
     template_name = "facilities/confirm_delete.html"
 
     def get_context_data(self, **kwargs):
@@ -101,7 +100,7 @@ class BuildingDeleteView(LoginRequiredMixin, TemplateView):
         return redirect("facilities:building-list")
 
 
-class SpaceListView(LoginRequiredMixin, ListView):
+class SpaceListView(ListView):
     model = Space
     template_name = "facilities/space_list.html"
     context_object_name = "spaces"
@@ -122,7 +121,7 @@ class SpaceListView(LoginRequiredMixin, ListView):
         return context
 
 
-class SpaceDetailView(LoginRequiredMixin, DetailView):
+class SpaceDetailView(DetailView):
     model = Space
     queryset = Space.objects.select_related("building")
     template_name = "facilities/space_detail.html"
@@ -133,7 +132,7 @@ class SpaceDetailView(LoginRequiredMixin, DetailView):
         return context
 
 
-class SpaceCreateView(LoginRequiredMixin, CreateView):
+class SpaceCreateView(CreateView):
     model = Space
     form_class = SpaceForm
     template_name = "facilities/object_form.html"
@@ -160,7 +159,7 @@ class SpaceCreateView(LoginRequiredMixin, CreateView):
         return reverse("facilities:space-detail", kwargs={"pk": self.object.pk})
 
 
-class SpaceUpdateView(LoginRequiredMixin, UpdateView):
+class SpaceUpdateView(UpdateView):
     model = Space
     form_class = SpaceForm
     template_name = "facilities/object_form.html"
@@ -180,7 +179,7 @@ class SpaceUpdateView(LoginRequiredMixin, UpdateView):
         return reverse("facilities:space-detail", kwargs={"pk": self.object.pk})
 
 
-class SpaceDeleteView(LoginRequiredMixin, TemplateView):
+class SpaceDeleteView(TemplateView):
     template_name = "facilities/confirm_delete.html"
 
     def get_context_data(self, **kwargs):

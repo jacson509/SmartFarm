@@ -5,6 +5,8 @@
     <div><p class="eyebrow">Surveillance environnementale</p><h1>Capteurs</h1></div>
     <a class="button" href="{% url 'sensors:sensor-create' %}">Ajouter un capteur</a>
   </div>
+  {% include "iot/sensors.html" %}
+  <div class="section-heading"><h2>Capteurs classiques</h2></div>
   <form method="get" class="filter-bar sensor-filter">
     <label for="sensor-type-filter">Type</label>
     <select id="sensor-type-filter" name="sensor_type">

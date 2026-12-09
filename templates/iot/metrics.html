@@ -1,0 +1,11 @@
+<div class="metric-grid">
+  {% for card in cards %}
+    <article class="metric-card">
+      <h3>{{ card.label }}</h3>
+      {% if card.value is not None %}
+        <p class="metric-value">{{ card.value|floatformat:"-2" }} <small>{{ card.unit }}</small></p>
+      {% else %}<p class="metric-value muted">—</p>{% endif %}
+      <span class="pill pill-{{ card.level }}">{{ card.status }}</span>
+    </article>
+  {% endfor %}
+</div>

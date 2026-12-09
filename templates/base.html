@@ -6,28 +6,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}SmartFarm{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/smartfarm.css' %}">
+  <link rel="stylesheet" href="{% static 'css/tp2.css' %}">
 </head>
 <body>
-  <header class="site-header">
-    <a class="brand" href="{% url 'dashboard:home' %}">SmartFarm</a>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <aside class="site-header">
+    <a class="brand" href="{% url 'dashboard:home' %}"><span class="brand-mark" aria-hidden="true">SF</span><span>SmartFarm<small>Gestion intelligente des élevages</small></span></a>
+    {% with current=request.resolver_match.view_name %}
     <nav aria-label="Navigation principale">
-      <a href="{% url 'dashboard:home' %}">Dashboard</a>
-      <a href="{% url 'simulator:page' %}">Simulateur</a>
-      <a href="{% url 'facilities:building-list' %}">Bâtiments</a>
-      <a href="{% url 'facilities:space-list' %}">Espaces</a>
-      <a href="{% url 'sensors:sensor-list' %}">Capteurs</a>
-      <a href="{% url 'sensors:measurement-list' %}">Mesures</a>
-      <a href="{% url 'actuators:actuator-list' %}">Actionneurs</a>
-      <a href="{% url 'actuators:all-command-list' %}">Commandes</a>
+      {% if not protected_profile or user.is_superuser %}
+      <a href="{% url 'dashboard:home' %}" {% if current == 'dashboard:home' %}aria-current="page"{% endif %}><span aria-hidden="true">▦</span> Tableau de bord</a>
+      <a href="{% url 'iot:livestock' 'poules' %}" {% if request.resolver_match.kwargs.kind == 'poules' %}aria-current="page"{% endif %}><span aria-hidden="true">⌂</span> Poulailler</a>
+      <a href="{% url 'iot:livestock' 'chevres' %}" {% if request.resolver_match.kwargs.kind == 'chevres' %}aria-current="page"{% endif %}><span aria-hidden="true">⌂</span> Chèvrerie</a>
+      <a href="{% url 'sensors:sensor-list' %}" {% if current == 'sensors:sensor-list' %}aria-current="page"{% endif %}><span aria-hidden="true">⌁</span> Capteurs</a>
+      <a href="{% url 'actuators:actuator-list' %}" {% if current == 'actuators:actuator-list' %}aria-current="page"{% endif %}><span aria-hidden="true">◎</span> Actionneurs</a>
+      <a href="{% url 'iot:history' %}" {% if current == 'iot:history' or current == 'sensors:measurement-list' %}aria-current="page"{% endif %}><span aria-hidden="true">◷</span> Historique</a>
+      <a href="{% url 'iot:settings' %}" {% if current == 'iot:settings' %}aria-current="page"{% endif %}><span aria-hidden="true">⚙</span> Paramètres</a>
+      <a href="{% url 'simulator:page' %}" {% if current == 'simulator:page' %}aria-current="page"{% endif %}><span aria-hidden="true">◇</span> Simulateur</a>
+      {% endif %}
+      {% if perms.iot.view_device %}
+      <a href="{% url 'iot:devices' %}" {% if current == 'iot:devices' %}aria-current="page"{% endif %}><span aria-hidden="true">◉</span> Mes appareils IoT</a>
+      {% endif %}
     </nav>
-    {% if request.user.is_authenticated %}
-      <form method="post" action="{% url 'accounts:logout' %}" class="logout-form">
-        {% csrf_token %}
-        <button class="button button-quiet" type="submit">Déconnexion</button>
-      </form>
-    {% endif %}
-  </header>
-  <main class="page-shell">
+    {% endwith %}
+    <div class="nav-account">
+    {% if user.is_authenticated %}
+      <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit">Se déconnecter</button></form>
+    {% else %}<a href="{% url 'accounts:login' %}">Se connecter</a>{% endif %}
+    </div>
+  </aside>
+  <main id="contenu" class="page-shell">
     {% if messages %}
       <div class="messages" aria-live="polite">
         {% for message in messages %}
@@ -38,5 +46,6 @@
     {% block content %}{% endblock %}
   </main>
   <script src="{% static 'js/facility-forms.js' %}" defer></script>
+  <script src="{% static 'js/iot-live.js' %}" defer></script>
 </body>
 </html>

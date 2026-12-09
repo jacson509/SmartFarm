@@ -1,0 +1,25 @@
+#pragma once
+
+// Identite publique du serveur HTTPS SmartFarm de cette installation.
+#define SMARTFARM_SITE_URL "https://smartfarm-triplej509.local:8443"
+#define SMARTFARM_SITE_CA \
+  "-----BEGIN CERTIFICATE-----\n" \
+  "MIIDODCCAiCgAwIBAgIUBqqpf5tCPlcjfbAF4LfFfAcXlTowDQYJKoZIhvcNAQEL\n" \
+  "BQAwIjEgMB4GA1UEAwwXU21hcnRGYXJtIHNpdGUgbG9jYWwgQ0EwHhcNMjYxMTI2\n" \
+  "MTQ0NzE2WhcNMzExMTI1MTQ0NzE2WjAiMSAwHgYDVQQDDBdTbWFydEZhcm0gc2l0\n" \
+  "ZSBsb2NhbCBDQTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAL7Tqkoi\n" \
+  "okIMTZSoGLITm3f6nKXpxLROAg8rFdN7/EG9wFBXyGEHo3mm8EnCa7fa/7kigdmk\n" \
+  "qz9pYYP+b/QkuWhGnEApAIOjEEFDA3Yi1c/yYHALXl0YBCnxKUH13mG7+IXAJUv+\n" \
+  "AmruBvmaz+cRBfWuuIm36ICp4SJEID68a4GMYkoEGfKKmdtTnKuhdnx81V3r3s1l\n" \
+  "aUIt+W+PFBL1jgnGxMmxpJuOYS+HZuAXO3ciWnykZVv3TY7ub8S3+qsJpbFhx4yS\n" \
+  "Zbr0PqKr2Q6iVUUWRSdfkGc9SmKzPSlyIFJAdbfEQ09KmiL8fcwQgA/eLTJanjSa\n" \
+  "rCKIXwY5pIwjdmECAwEAAaNmMGQwHQYDVR0OBBYEFC939HhLfiy4ZyNOQSsiSxf4\n" \
+  "diHdMB8GA1UdIwQYMBaAFC939HhLfiy4ZyNOQSsiSxf4diHdMBIGA1UdEwEB/wQI\n" \
+  "MAYBAf8CAQAwDgYDVR0PAQH/BAQDAgEGMA0GCSqGSIb3DQEBCwUAA4IBAQAkZtN/\n" \
+  "vK2JGa47PnYdzk3mWYjLH5hHkkY83WlLnFhUsLomSVxCuTFv/5029OEzPTKmaxmX\n" \
+  "S0AhT1g6PB0S3le1bdLe0KC65QJU1t8nUnbi95JSWkehXI15vxIKgAtem949GD4O\n" \
+  "u7DyKxy2EgzdmWc0diaWey280tB8znwrknPh2VG4W4297UrDkqQQViF9ckYxvvqd\n" \
+  "oeIzNWNl3nsuZzUuvdw7+F+9tmqLofHt3e7+brYHQNjo7wwH0H2V9uK3rnKRVYD2\n" \
+  "VwFbqek2RC97LjFrc9hp/pWHR/bL3XGeajSkuNNcDvSghpIDQALyllRdo0LHxHP1\n" \
+  "1L3AQgCQiZUTquxT\n" \
+  "-----END CERTIFICATE-----\n"

@@ -1,4 +1,3 @@
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -14,21 +13,18 @@ from apps.sensors.models import Measurement
 
 
 class DashboardSummaryAPIView(APIView):
-    permission_classes = (IsAuthenticated,)
 
     def get(self, request):
         return Response(get_dashboard_counts())
 
 
 class DashboardEnvironmentAPIView(APIView):
-    permission_classes = (IsAuthenticated,)
 
     def get(self, request):
         return Response(get_environment_data())
 
 
 class DashboardMeasurementsAPIView(APIView):
-    permission_classes = (IsAuthenticated,)
 
     def get(self, request):
         period = request.query_params.get("period", "24h")
@@ -44,7 +40,6 @@ class DashboardMeasurementsAPIView(APIView):
 
 
 class DashboardActuatorsAPIView(APIView):
-    permission_classes = (IsAuthenticated,)
 
     def get(self, request):
         return Response({"results": get_actuator_rows()})

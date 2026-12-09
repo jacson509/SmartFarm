@@ -3,7 +3,14 @@ from django.db import models
 
 
 class Building(models.Model):
+    class Livestock(models.TextChoices):
+        CHICKENS = "CHICKENS", "Poulailler"
+        GOATS = "GOATS", "Chèvrerie"
+
     name = models.CharField("nom", max_length=150)
+    livestock = models.CharField("type d’élevage", max_length=8, choices=Livestock.choices, blank=True)
+    animal_count = models.PositiveIntegerField("nombre d’animaux", default=0)
+    animal_group = models.CharField("âge ou groupe des animaux", max_length=100, blank=True)
     location = models.CharField("emplacement", max_length=200, blank=True)
     description = models.TextField("description", blank=True)
     is_active = models.BooleanField("actif", default=True)

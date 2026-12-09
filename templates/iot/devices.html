@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Mes appareils IoT · SmartFarm{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <h1>Mes appareils IoT</h1>
+  {% if user.is_superuser %}<a class="button" href="{% url 'iot:firmware-dashboard' %}">Mises à jour ESP32</a>{% endif %}
+  {% if perms.iot.add_device %}<a class="button" href="{% url 'iot:device-add' %}">Ajouter un appareil</a>{% endif %}
+</header>
+<div class="iot-device-grid">
+  <div class="panel"><strong>{{ devices|length }}</strong><br>Appareils</div>
+  <div class="panel"><strong>{{ online }}</strong><br>En ligne</div>
+  <div class="panel"><strong>{{ offline }}</strong><br>Hors ligne</div>
+  <div class="panel"><strong>{{ attention }}</strong><br>Intervention requise</div>
+</div>
+<section class="panel" aria-labelledby="registered">
+<h2 id="registered">Appareils enregistrés</h2>
+<div class="iot-device-grid">
+{% for device in devices %}
+  <article class="panel">
+    <h3><a href="{% url 'iot:device-detail' device.identifier %}">{{ device.display_name }}</a></h3>
+    <p>{{ device.identifier }} · {{ device.kind }}</p>
+    <p>{{ device.space.building.name }} / {{ device.space.name }}</p>
+    <p><strong>{% if device.online %}En ligne{% elif not device.enabled %}Accès révoqué{% elif device.access_expired %}Accès expiré{% elif not device.last_seen_at %}En attente du premier contact{% else %}Hors ligne{% endif %}</strong></p>
+    <p>Dernier contact {{ device.last_seen_at|date:"j M Y H:i:s"|default:"—" }}</p>
+    <p>Firmware {{ device.firmware|default:"—" }}</p>
+  </article>
+{% empty %}
+  <p>Aucun appareil enregistré dans vos bâtiments.</p>
+{% endfor %}
+</div>
+{% if archived %}
+<h2>Appareils désassociés</h2>
+<ul>{% for device in archived %}<li><a href="{% url 'iot:device-detail' device.identifier %}">{{ device.display_name }}</a></li>{% endfor %}</ul>
+{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,9 @@
+<div class="section-heading"><h2>Capteurs SEN66</h2><span class="pill pill-normal">Mesures physiques</span></div>
+{% for summary in iot_sensors %}
+  <article class="panel">
+    <div class="section-heading"><h3>SEN66 · {{ summary.device.identifier }}</h3>
+    <span class="pill {% if summary.device.online %}pill-normal{% else %}pill-warning{% endif %}">{% if summary.device.online %}ESP32 connecté{% else %}ESP32 hors ligne{% endif %}</span></div>
+    <p>{{ summary.device.space }} · Dernière mesure reçue {{ summary.reading.received_at|date:"d/m/Y H:i:s"|default:"—" }}{% if summary.reading and not summary.fresh %} · Dernières valeurs connues{% endif %}</p>
+    {% include "iot/metrics.html" with cards=summary.cards %}
+  </article>
+{% empty %}<p class="muted">Aucun SEN66 associé à un espace actif.</p>{% endfor %}

@@ -1,12 +1,8 @@
 from django.conf import settings
-from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 from django.urls import reverse
 from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import status
-from rest_framework.authentication import SessionAuthentication, TokenAuthentication
-from rest_framework.authtoken.models import Token
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -15,7 +11,6 @@ from apps.sensors.models import Sensor
 from apps.simulator.runtime import SensorSpec, simulation_manager
 
 
-@login_required
 @ensure_csrf_cookie
 def simulator_page(request):
     buildings = Building.objects.filter(is_active=True).order_by("name")
@@ -52,8 +47,7 @@ def simulator_page(request):
 
 
 class SimulatorAPIView(APIView):
-    authentication_classes = (SessionAuthentication, TokenAuthentication)
-    permission_classes = (IsAuthenticated,)
+    authentication_classes = ()
 
 
 class SimulatorSpacesAPIView(SimulatorAPIView):
@@ -70,7 +64,7 @@ class SimulatorSpacesAPIView(SimulatorAPIView):
 
 class SimulatorStatusAPIView(SimulatorAPIView):
     def get(self, request):
-        return Response(simulation_manager.status(request.user.pk))
+        return Response(simulation_manager.status('public'))
 
 
 class SimulatorStartAPIView(SimulatorAPIView):
@@ -116,7 +110,6 @@ class SimulatorStartAPIView(SimulatorAPIView):
         if len(sensors) != len(normalized_ids):
             return Response({"sensor_ids": "Tous les capteurs doivent être actifs et appartenir à l’espace sélectionné."}, status=status.HTTP_400_BAD_REQUEST)
 
-        token, _ = Token.objects.get_or_create(user=request.user)
         specs = [SensorSpec(
             id=sensor.pk,
             name=sensor.name,
@@ -126,14 +119,13 @@ class SimulatorStartAPIView(SimulatorAPIView):
         ) for sensor in sensors]
         base_url = getattr(settings, "SIMULATOR_API_BASE_URL", "http://127.0.0.1:8000")
         task = simulation_manager.start(
-            request.user.pk,
+            "public",
             specs,
             interval,
-            token.key,
             base_url,
         )
         if task is None:
-            return Response({"detail": "Une simulation est déjà en cours pour cet utilisateur."}, status=status.HTTP_409_CONFLICT)
+            return Response({"detail": "Une simulation est déjà en cours dans SmartFarm."}, status=status.HTTP_409_CONFLICT)
         return Response(task.as_dict(), status=status.HTTP_202_ACCEPTED)
 
     @staticmethod
@@ -151,7 +143,7 @@ class SimulatorStartAPIView(SimulatorAPIView):
 
 class SimulatorStopAPIView(SimulatorAPIView):
     def post(self, request):
-        task = simulation_manager.stop(request.user.pk)
+        task = simulation_manager.stop('public')
         if task is None:
-            return Response(simulation_manager.status(request.user.pk), status=status.HTTP_200_OK)
+            return Response(simulation_manager.status('public'), status=status.HTTP_200_OK)
         return Response(task.as_dict(), status=status.HTTP_200_OK)

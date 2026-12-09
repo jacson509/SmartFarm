@@ -1,0 +1,6 @@
+SmartFarm_Manuel_Technique.docx captures intégrées
+SmartFarm_Guide_Utilisateur.docx captures intégrées
+Intégrité et références SQLite : OK
+iot_reading 12499
+sensors_measurement 33
+actuators_actuatorcommand 59

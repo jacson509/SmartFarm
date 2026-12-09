@@ -9,10 +9,7 @@ def has_related_records(instance):
         accessor = relation.get_accessor_name()
         try:
             related = getattr(instance, accessor)
-            if relation.one_to_one:
-                related.get()
-                return True
-            if related.exists():
+            if relation.one_to_one or related.exists():
                 return True
         except ObjectDoesNotExist:
             continue

@@ -127,6 +127,11 @@ class Sensor(models.Model):
 
 
 class Measurement(models.Model):
+    class Origin(models.TextChoices):
+        LEGACY = "LEGACY", "Origine non vérifiée"
+        SIMULATED = "SIMULATED", "Simulation"
+
+    origin = models.CharField("origine", max_length=10, choices=Origin.choices, default=Origin.LEGACY)
     sensor = models.ForeignKey(
         Sensor,
         on_delete=models.PROTECT,

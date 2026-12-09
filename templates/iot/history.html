@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Historique · SmartFarm{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Historique</h1><p class="muted">Relevés physiques du SEN66</p></div></div>
+<p class="inline-actions"><span class="pill pill-normal">SEN66 · physique</span>
+  <a href="{% url 'sensors:measurement-list' %}?origin=SIMULATED">Simulations</a>
+  <a href="{% url 'sensors:measurement-list' %}?origin=LEGACY">Origine non vérifiée</a></p>
+<form class="filter-bar" method="get">
+  <label>Bâtiment <select name="building"><option value="">Tous</option>{% for building in buildings %}
+  <option value="{{ building.pk }}" {% if selected_building == building.pk|stringformat:"s" %}selected{% endif %}>{{ building.name }}</option>{% endfor %}</select></label>
+  <label>Capteur <select name="device"><option value="">Tous</option>{% for device in devices %}
+  <option value="{{ device.identifier }}" {% if selected_device == device.identifier %}selected{% endif %}>{{ device.identifier }} · SEN66</option>{% endfor %}</select></label>
+  <button class="button-secondary">Filtrer</button>
+</form>
+<div class="table-wrap"><table>
+<thead><tr><th>Date et heure (réception)</th><th>Bâtiment / espace</th><th>Capteur</th>
+{% for key, metric in metrics.items %}<th>{{ metric.0 }} {% if metric.1 %}({{ metric.1 }}){% endif %}</th>{% endfor %}<th>Relais</th></tr></thead>
+<tbody>{% for item in page_obj %}<tr>
+<td>{{ item.received_at|date:"d/m/Y H:i:s" }}</td><td>{{ item.space.building.name }} / {{ item.space.name }}</td><td>{{ item.device.identifier }}</td>
+<td>{{ item.temperature|floatformat:"-2"|default:"—" }}</td><td>{{ item.humidity|floatformat:"-2"|default:"—" }}</td>
+<td>{{ item.pm1|floatformat:"-2"|default:"—" }}</td><td>{{ item.pm25|floatformat:"-2"|default:"—" }}</td>
+<td>{{ item.pm4|floatformat:"-2"|default:"—" }}</td><td>{{ item.pm10|floatformat:"-2"|default:"—" }}</td>
+<td>{{ item.voc|floatformat:"-2"|default:"—" }}</td><td>{{ item.nox|floatformat:"-2"|default:"—" }}</td>
+<td>{{ item.co2|default_if_none:"—" }}</td><td>{{ item.relay }}</td></tr>
+{% empty %}<tr><td colspan="13">Aucun relevé physique pour ces filtres.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% if page_obj.has_other_pages %}
+<nav class="pagination" aria-label="Pages de l’historique">
+  {% if page_obj.has_previous %}<a href="{% querystring page=page_obj.previous_page_number %}">Précédente</a>{% endif %}
+  <span>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a href="{% querystring page=page_obj.next_page_number %}">Suivante</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

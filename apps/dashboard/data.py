@@ -17,8 +17,9 @@ def get_period_start(period):
     return timezone.now() - PERIODS[period]
 
 
-def active_environment_measurements():
+def active_environment_measurements(origin=Measurement.Origin.LEGACY):
     return Measurement.objects.filter(
+        origin=origin,
         sensor__is_active=True,
         sensor__space__is_active=True,
         sensor__space__building__is_active=True,
@@ -34,13 +35,14 @@ def serialize_measurement(measurement):
         "type_label": measurement.sensor.get_sensor_type_display(),
         "value": str(measurement.value),
         "unit": measurement.sensor.unit,
+        "origin": measurement.origin,
         "space": measurement.sensor.space.name,
         "recorded_at": measurement.recorded_at.isoformat(),
     }
 
 
-def get_environment_data():
-    measurements = active_environment_measurements()
+def get_environment_data(origin=Measurement.Origin.LEGACY):
+    measurements = active_environment_measurements(origin)
     environment = {}
     for sensor_type, key in ((Sensor.SensorType.TEMPERATURE, "temperature"), (Sensor.SensorType.HUMIDITY, "humidity")):
         measurement = measurements.filter(sensor__sensor_type=sensor_type).order_by("-recorded_at", "-pk").first()
@@ -48,9 +50,9 @@ def get_environment_data():
     return environment
 
 
-def get_chart_data(period):
+def get_chart_data(period, origin=Measurement.Origin.LEGACY):
     start = get_period_start(period)
-    measurements = active_environment_measurements().filter(recorded_at__gte=start).order_by("recorded_at", "pk")
+    measurements = active_environment_measurements(origin).filter(recorded_at__gte=start).order_by("recorded_at", "pk")
     return {
         "period": period,
         "temperature": [

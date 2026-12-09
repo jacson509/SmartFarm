@@ -1,0 +1,26 @@
+{% for row in relays %}
+  <article class="panel relay-card">
+    <div>
+      <h3>{{ row.actuator.name }}</h3>
+      <p class="muted">{{ row.device.identifier }} · {{ row.device.space.building.name }} · {{ row.device.space.name }}</p>
+      <p><span class="pill {% if row.device.online %}pill-normal{% else %}pill-warning{% endif %}">{% if row.device.online %}ESP32 connecté{% else %}ESP32 hors ligne{% endif %}</span>
+        <span class="pill">{% if row.device.automatic %}Automatique{% else %}Manuel{% endif %}</span></p>
+    </div>
+    <dl>
+      <div><dt>Relais rapporté</dt><dd>{{ row.device.current_relay|default:"Indisponible" }}</dd></div>
+      <div><dt>Dernière commande</dt><dd>{% if row.command %}{{ row.command.get_status_display }} · {{ row.command.value }}{% else %}Aucune{% endif %}</dd></div>
+    </dl>
+    {% if row.available and not row.device.automatic %}
+      {% if perms.actuators.add_actuatorcommand %}
+        <form class="relay-actions" method="post" action="{% url 'iot:manual' row.actuator.pk %}" data-relay-command>
+          {% csrf_token %}
+          <button type="submit" name="command" value="ON">Activer</button>
+          <button type="submit" class="button-secondary" name="command" value="OFF">Désactiver</button>
+        </form>
+      {% elif not user.is_authenticated %}
+        <a href="{% url 'accounts:login' %}">Se connecter pour piloter</a>
+      {% else %}<p class="muted">Permission de commande requise.</p>{% endif %}
+    {% endif %}
+  </article>
+{% empty %}<div class="panel"><p class="muted">Aucun relais physique associé.</p></div>
+{% endfor %}

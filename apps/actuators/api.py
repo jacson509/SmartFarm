@@ -1,3 +1,4 @@
+from django.utils import timezone
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -8,6 +9,7 @@ from apps.facilities.models import Building, Space
 from apps.actuators.models import Actuator, ActuatorCommand
 from apps.sensors.pagination import MeasurementPagination
 from apps.actuators.serializers import ActuatorCommandSerializer, ActuatorSerializer
+from apps.iot.services import expire_commands
 
 
 class ActuatorViewSet(ArchiveAwareModelViewSet):
@@ -68,6 +70,7 @@ class ActuatorCommandViewSet(
     pagination_class = MeasurementPagination
 
     def get_queryset(self):
+        expire_commands(timezone.now())
         queryset = super().get_queryset()
         params = self.request.query_params
 

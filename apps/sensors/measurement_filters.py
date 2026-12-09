@@ -14,7 +14,13 @@ class MeasurementFilterError(Exception):
 def filter_measurements(queryset, params):
     """Apply validated location, sensor, date and ordering filters."""
     from apps.facilities.models import Building, Space
-    from apps.sensors.models import Sensor
+    from apps.sensors.models import Measurement, Sensor
+
+    origin = params.get("origin")
+    if origin:
+        if origin not in Measurement.Origin.values:
+            raise MeasurementFilterError("origin", "Choisissez une origine de mesure valide.")
+        queryset = queryset.filter(origin=origin)
 
     for parameter, model, lookup in (
         ("sensor", Sensor, "sensor_id"),

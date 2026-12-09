@@ -52,10 +52,10 @@ class AuthenticationTests(TestCase):
         self.assertRedirects(response, reverse("accounts:login"))
         self.assertNotIn("_auth_user_id", csrf_client.session)
 
-    def test_home_page_redirects_anonymous_user_to_login(self):
+    def test_home_page_is_available_to_anonymous_users(self):
         response = self.client.get("/")
 
-        self.assertRedirects(response, f"{reverse('accounts:login')}?next=/")
+        self.assertEqual(response.status_code, 200)
 
     def test_api_profile_requires_a_token_and_returns_json_error(self):
         response = self.api_client.get(reverse("accounts:current-user"))

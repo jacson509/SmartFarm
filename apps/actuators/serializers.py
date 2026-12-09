@@ -118,4 +118,6 @@ class ActuatorCommandSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"actuator": "L’espace de l’actionneur est inactif."})
         if not actuator.space.building.is_active:
             raise serializers.ValidationError({"actuator": "Le bâtiment de l’actionneur est inactif."})
+        if hasattr(actuator, "iot_device"):
+            raise serializers.ValidationError({"actuator": "Utilisez l’API IoT pour ce relais physique."})
         return attrs

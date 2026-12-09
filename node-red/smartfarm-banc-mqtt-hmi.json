@@ -1,0 +1,175 @@
+[
+  {
+    "id": "0000000000000080",
+    "type": "tab",
+    "label": "SmartFarm · banc MQTT / HMI",
+    "disabled": true,
+    "info": "Banc volontairement désactivé. Vérifier les registres, le broker et le relais sans charge avant activation."
+  },
+  {
+    "id": "0000000000000081",
+    "type": "comment",
+    "z": "0000000000000080",
+    "name": "Registre de commande 4x-21, état confirmé sur le topic MQTT historique.",
+    "info": "Activer cet onglet pour observer les changements du registre 20 via le serveur Modbus TCP local. La première lecture est ignorée pour éviter de rejouer une commande déjà présente. Faire un appui par état et attendre l’apparition du message. Les appuis répétés avec la même valeur et les transitions plus rapides que la cadence de lecture ne sont pas journalisés. Ce flux n’actionne pas le relais. Pour vérifier le contact physique, identifier d’abord COM–NC ou COM–NO et confirmer l’absence de charge.",
+    "x": 340,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "0000000000000082",
+    "type": "modbus-read",
+    "z": "0000000000000080",
+    "name": "Lire 4x-21 en boucle locale",
+    "topic": "",
+    "showStatusActivities": false,
+    "logIOActivities": false,
+    "showErrors": true,
+    "showWarnings": true,
+    "unitid": "1",
+    "dataType": "HoldingRegister",
+    "adr": "20",
+    "quantity": "1",
+    "rate": "300",
+    "rateUnit": "ms",
+    "delayOnStart": false,
+    "enableDeformedMessages": false,
+    "startDelayTime": "",
+    "server": "0000000000000085",
+    "useIOFile": false,
+    "ioFile": "",
+    "useIOForPayload": false,
+    "emptyMsgOnFail": true,
+    "x": 180,
+    "y": 140,
+    "wires": [
+      [
+        "0000000000000083"
+      ],
+      []
+    ]
+  },
+  {
+    "id": "0000000000000083",
+    "type": "function",
+    "z": "0000000000000080",
+    "name": "Commande fraîche et renouvellement du relais",
+    "func": "const value = Array.isArray(msg.payload) && msg.payload.length === 1 ? msg.payload[0] : null;\nconst now = Date.now();\nconst previous = context.get(\"value\");\nconst last = context.get(\"readAt\");\ncontext.set(\"value\", value);\ncontext.set(\"readAt\", now);\nif ((value !== 0 && value !== 1) || (previous !== 0 && previous !== 1) || !last || now - last > 2000) {\n    context.set(\"armed\", false);\n    return null;\n}\nconst changed = previous !== value;\nif (changed) context.set(\"armed\", value === 1);\nif (!changed && (value === 0 || !context.get(\"armed\") || now - context.get(\"sentAt\") < 2000)) return null;\ncontext.set(\"sentAt\", now);\nreturn {topic:\"air/qualite/relais/commande\", payload:value === 1 ? \"ON\" : \"OFF\", retain:false, qos:1};",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "context.set(\"derniereValeur\", null);\ncontext.set(\"derniereLecture\", null);",
+    "finalize": "",
+    "libs": [],
+    "x": 455,
+    "y": 140,
+    "wires": [
+      [
+        "0000000000000084",
+        "00000000000000a1"
+      ]
+    ]
+  },
+  {
+    "id": "0000000000000084",
+    "type": "debug",
+    "z": "0000000000000080",
+    "name": "Commande détectée (sans action)",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 753,
+    "y": 140,
+    "wires": []
+  },
+  {
+    "id": "0000000000000085",
+    "type": "modbus-client",
+    "name": "Serveur SmartFarm local 1502",
+    "clienttype": "tcp",
+    "bufferCommands": true,
+    "stateLogEnabled": false,
+    "queueLogEnabled": false,
+    "failureLogEnabled": true,
+    "tcpHost": "127.0.0.1",
+    "tcpPort": "1502",
+    "tcpType": "DEFAULT",
+    "serialPort": "/dev/ttyUSB",
+    "serialType": "RTU-BUFFERD",
+    "serialBaudrate": "9600",
+    "serialDatabits": "8",
+    "serialStopbits": "1",
+    "serialParity": "none",
+    "serialConnectionDelay": "100",
+    "serialAsciiResponseStartDelimiter": "0x3A",
+    "unit_id": "1",
+    "commandDelay": "1",
+    "clientTimeout": "1000",
+    "reconnectOnTimeout": true,
+    "reconnectTimeout": "2000",
+    "parallelUnitIdsAllowed": false,
+    "showErrors": true,
+    "showWarnings": true,
+    "showLogs": false
+  },
+  {
+    "id": "00000000000000a0",
+    "type": "mqtt-broker",
+    "name": "Broker local SmartFarm",
+    "broker": "192.168.20.191",
+    "port": "1883",
+    "protocolVersion": "4",
+    "usetls": false,
+    "autoConnect": true,
+    "cleansession": true,
+    "keepalive": "30"
+  },
+  {
+    "id": "00000000000000a1",
+    "type": "mqtt out",
+    "z": "0000000000000080",
+    "name": "Publier une commande fraîche",
+    "topic": "",
+    "qos": "1",
+    "retain": "false",
+    "broker": "00000000000000a0",
+    "x": 820,
+    "y": 140,
+    "wires": []
+  },
+  {
+    "id": "00000000000000a2",
+    "type": "mqtt in",
+    "z": "0000000000000080",
+    "name": "Lire le relais confirmé",
+    "topic": "air/qualite/relais/etat",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "00000000000000a0",
+    "x": 220,
+    "y": 240,
+    "wires": [
+      [
+        "00000000000000a3"
+      ]
+    ]
+  },
+  {
+    "id": "00000000000000a3",
+    "type": "debug",
+    "z": "0000000000000080",
+    "name": "État réellement publié par l’ESP32",
+    "active": true,
+    "tosidebar": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 650,
+    "y": 240,
+    "wires": []
+  }
+]

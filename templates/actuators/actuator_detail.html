@@ -11,7 +11,7 @@
       <a class="button button-danger-outline" href="{% url 'actuators:actuator-delete' actuator.pk %}">Supprimer ou archiver</a>
     </div>
   </div>
-  {% if not can_receive_command %}<p class="notice">Une commande est indisponible tant que l’actionneur, son espace et son bâtiment ne sont pas actifs.</p>{% endif %}
+  {% if actuator.iot_device %}<p><a href="{% url 'actuators:actuator-list' %}">Piloter le relais physique</a></p>{% elif not can_receive_command %}<p class="notice">Une commande est indisponible tant que l’actionneur, son espace et son bâtiment ne sont pas actifs.</p>{% endif %}
   <section class="panel"><dl class="details">
     <dt>Type</dt><dd>{{ actuator.get_actuator_type_display }}</dd>
     <dt>Bâtiment</dt><dd><a href="{% url 'facilities:building-detail' actuator.space.building_id %}">{{ actuator.space.building.name }}</a></dd>

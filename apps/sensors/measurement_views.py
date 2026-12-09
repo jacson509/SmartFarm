@@ -1,5 +1,4 @@
 from django.conf import settings
-from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import get_object_or_404
 from django.views.generic import DetailView, ListView
 
@@ -8,7 +7,7 @@ from apps.sensors.measurement_filters import MeasurementFilterError, filter_meas
 from apps.sensors.models import Measurement, Sensor
 
 
-class MeasurementListView(LoginRequiredMixin, ListView):
+class MeasurementListView(ListView):
     model = Measurement
     template_name = "sensors/measurement_list.html"
     context_object_name = "measurements"
@@ -47,6 +46,8 @@ class MeasurementListView(LoginRequiredMixin, ListView):
                 "selected_building": self.request.GET.get("building", ""),
                 "selected_date_from": self.request.GET.get("date_from", ""),
                 "selected_date_to": self.request.GET.get("date_to", ""),
+                "selected_origin": self.request.GET.get("origin", ""),
+                "origins": Measurement.Origin.choices,
                 "selected_ordering": self.request.GET.get("ordering", "-recorded_at"),
                 "filter_query": query.urlencode(),
                 "history_sensor": getattr(self, "history_sensor", None),
@@ -64,7 +65,7 @@ class SensorMeasurementHistoryView(MeasurementListView):
         return super().get_base_queryset().filter(sensor=self.history_sensor)
 
 
-class MeasurementDetailView(LoginRequiredMixin, DetailView):
+class MeasurementDetailView(DetailView):
     model = Measurement
     queryset = Measurement.objects.select_related("sensor", "sensor__space", "sensor__space__building")
     template_name = "sensors/measurement_detail.html"

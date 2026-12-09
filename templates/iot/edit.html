@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · SmartFarm{% endblock %}
+{% block content %}
+<div class="page-heading"><h1>{{ title }}</h1></div>
+<form method="post" class="panel stack-form">{% csrf_token %}{{ form.as_p }}
+  <div class="inline-actions"><button>Enregistrer</button><a href="{% url 'iot:settings' %}">Annuler</a></div>
+</form>
+{% endblock %}

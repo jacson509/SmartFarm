@@ -9,6 +9,9 @@ class BuildingSerializer(serializers.ModelSerializer):
         fields = (
             "id",
             "name",
+            "livestock",
+            "animal_count",
+            "animal_group",
             "location",
             "description",
             "is_active",
