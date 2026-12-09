@@ -1,2 +1,0 @@
-zeroconf 0.154.0 : création, enregistrement et arrêt de l’annonce testés sur la boucle locale.
-Découverte entre appareils à vérifier sur le réseau réel.
